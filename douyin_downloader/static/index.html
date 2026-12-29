@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抖音无水印原画质下载器</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="dot-cyan"></span>
+          <span class="dot-red"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5" />
+            <path d="M4 19h16" />
+          </svg>
+        </div>
+        <div>
+          <h1>抖音无水印下载器</h1>
+          <p class="subtitle">自动探测原画质流 · 无水印视频 &amp; 图文 · 支持浏览器直下与服务器保存</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="save-dir-pill" title="服务器内置保存目录">
+          <span class="pill-label" id="dirLabel">服务器目录</span>
+          <code id="downloadDirText">downloads</code>
+        </div>
+        <button id="openFolderBtn" class="btn btn-ghost" type="button">
+          打开目录
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="composer-card">
+        <div class="composer-header">
+          <label for="linkInput" class="composer-label">粘贴抖音分享文案或链接</label>
+          <div class="composer-meta">
+            <span id="detectedCount" class="badge badge-neutral">尚未检测到链接</span>
+            <button id="pasteBtn" class="btn-link" type="button">从剪贴板粘贴</button>
+            <button id="clearInputBtn" class="btn-link" type="button">清空</button>
+          </div>
+        </div>
+
+        <textarea
+          id="linkInput"
+          rows="4"
+          placeholder="直接粘贴抖音复制的分享文案即可，支持一次粘贴多条链接（自动提取 https://v.douyin.com/... 或 douyin.com/video/...）&#10;例如：5.84 复制打开抖音，看看【Muse的作品】... https://v.douyin.com/V8FmwWwS1Cg/"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="composer-footer">
+          <div class="hint-text">
+            <strong>两种保存方式：</strong>
+            「下载到本地」会弹出浏览器下载框直存手机/电脑；「存到服务器」会保存到内置 <code>downloads</code> 目录
+          </div>
+          <div class="composer-buttons">
+            <button id="parseBtn" class="btn btn-ghost" type="button">
+              解析预览
+            </button>
+            <button id="saveServerBtn" class="btn btn-secondary" type="button">
+              存到服务器
+            </button>
+            <button id="directLocalBtn" class="btn btn-primary" type="button">
+              下载到本地
+            </button>
+          </div>
+        </div>
+
+        <div id="alertBox" class="alert hidden" role="alert"></div>
+      </section>
+
+      <section id="parsedSection" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>解析结果</h2>
+            <span id="parsedSummary" class="panel-sub"></span>
+          </div>
+          <div class="panel-actions">
+            <button id="localDownloadAllBtn" class="btn btn-primary btn-sm" type="button">全部下载到本地</button>
+            <button id="serverDownloadAllBtn" class="btn btn-secondary btn-sm" type="button">全部存到服务器</button>
+            <button id="clearParsedBtn" class="btn btn-ghost btn-sm" type="button">清空列表</button>
+          </div>
+        </div>
+        <div id="parsedList" class="card-list"></div>
+      </section>
+
+      <section id="jobsSection" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>服务器下载任务</h2>
+            <span id="jobsSummary" class="panel-sub"></span>
+          </div>
+        </div>
+        <div id="jobsList" class="card-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>服务器已存记录</h2>
+            <span id="historySummary" class="panel-sub">已保存到内置 downloads 目录，随时可下载到本地设备</span>
+          </div>
+          <button id="refreshHistoryBtn" class="btn btn-ghost btn-sm" type="button">刷新</button>
+        </div>
+        <div id="historyEmpty" class="empty-state">
+          暂无服务器保存记录。你可以点击「存到服务器」持久化保存，或点击「下载到本地」直接保存到当前设备。
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">视频预览</h3>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <video id="previewVideo" controls playsinline></video>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

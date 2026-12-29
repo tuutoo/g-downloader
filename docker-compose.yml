@@ -1,0 +1,19 @@
+services:
+  g-downloader:
+    image: ghcr.io/tuutoo/g-downloader:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: g-downloader
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./downloads:/app/downloads
+    environment:
+      - TZ=Asia/Shanghai
+      - HOST=0.0.0.0
+      - PORT=8765
+      - DOWNLOAD_DIR=/app/downloads
+      - NO_BROWSER=1
+      - IN_DOCKER=1

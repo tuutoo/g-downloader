@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+downloads
+tests
+start_web.bat
+.env
+.venv
+venv
+*.log
