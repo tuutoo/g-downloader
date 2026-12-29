@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import subprocess
-import threading
 import time
 import urllib.error
 import urllib.parse
@@ -194,66 +193,6 @@ def _guess_image_ext(url: str, content_type: str) -> str:
     return ".jpg"
 
 
-class HistoryStore:
-    """Thread-safe JSON persistence for download history inside downloads/.history.json."""
-
-    def __init__(self, download_dir: Path) -> None:
-        self.download_dir = download_dir
-        self.history_file = download_dir / ".history.json"
-        self._lock = threading.Lock()
-
-    def _read_all(self) -> list[dict[str, Any]]:
-        if not self.history_file.exists():
-            return []
-        try:
-            data = json.loads(self.history_file.read_text(encoding="utf-8"))
-            return data if isinstance(data, list) else []
-        except Exception:
-            return []
-
-    def _write_all(self, entries: list[dict[str, Any]]) -> None:
-        self.download_dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.history_file.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, self.history_file)
-
-    def add(self, result: DownloadResult) -> dict[str, Any]:
-        entry = result.to_dict()
-        entry["id"] = f"{result.aweme_id}_{int(time.time() * 1000)}"
-        with self._lock:
-            entries = self._read_all()
-            entries.insert(0, entry)
-            entries = entries[:200]
-            self._write_all(entries)
-        return entry
-
-    def list(self) -> list[dict[str, Any]]:
-        with self._lock:
-            entries = self._read_all()
-        enriched: list[dict[str, Any]] = []
-        for item in entries:
-            saved = item.get("saved_path") or ""
-            p = Path(saved) if saved else None
-            exists = bool(p and p.exists())
-            rel_path = ""
-            if exists and p is not None:
-                try:
-                    rel_path = p.resolve().relative_to(self.download_dir.resolve()).as_posix()
-                except ValueError:
-                    rel_path = ""
-            enriched.append({**item, "exists": exists, "relative_path": rel_path})
-        return enriched
-
-    def delete(self, entry_id: str) -> bool:
-        with self._lock:
-            entries = self._read_all()
-            new_entries = [e for e in entries if e.get("id") != entry_id]
-            if len(new_entries) == len(entries):
-                return False
-            self._write_all(new_entries)
-            return True
-
-
 class DouyinDownloader:
     """Downloads watermark-free original-quality videos and image notes to disk."""
 
@@ -261,7 +200,6 @@ class DouyinDownloader:
         self.download_dir = Path(download_dir).resolve()
         self.download_dir.mkdir(parents=True, exist_ok=True)
         self.timeout = timeout
-        self.history = HistoryStore(self.download_dir)
 
     def _stream_to_file(
         self,
@@ -327,20 +265,14 @@ class DouyinDownloader:
         self,
         media: DouyinMedia,
         on_progress: Callable[[DownloadProgress], None] | None = None,
-        record_history: bool = True,
     ) -> DownloadResult:
         """Download a parsed DouyinMedia (video or image note) to self.download_dir."""
         self.download_dir.mkdir(parents=True, exist_ok=True)
         base_name = build_base_name(media)
 
         if media.media_type == "images":
-            result = self._download_images(media, base_name, on_progress)
-        else:
-            result = self._download_video(media, base_name, on_progress)
-
-        if record_history:
-            self.history.add(result)
-        return result
+            return self._download_images(media, base_name, on_progress)
+        return self._download_video(media, base_name, on_progress)
 
     def _download_video(
         self,

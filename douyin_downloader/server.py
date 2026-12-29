@@ -552,13 +552,9 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
                     "download_dir": str(self.server.downloader.download_dir),
                     "in_docker": self.server.in_docker,
                     "can_open_folder": can_open_folder,
-                    "version": "1.1.0",
+                    "version": "1.2.0",
                 }
             )
-            return
-
-        if path == "/api/history":
-            self._send_json({"items": self.server.downloader.history.list()})
             return
 
         if path == "/api/jobs":
@@ -789,15 +785,6 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Not found"}, status=404)
 
     def do_DELETE(self) -> None:
-        parsed = urllib.parse.urlparse(self.path)
-        path = parsed.path
-
-        if path.startswith("/api/history/"):
-            entry_id = urllib.parse.unquote(path[len("/api/history/") :]).strip("/")
-            deleted = self.server.downloader.history.delete(entry_id)
-            self._send_json({"ok": deleted})
-            return
-
         self._send_json({"error": "Not found"}, status=404)
 
 

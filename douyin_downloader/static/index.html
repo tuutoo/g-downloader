@@ -31,7 +31,6 @@
 
       <nav class="header-nav">
         <a href="#parserCard" class="nav-link active">首页解析</a>
-        <a href="#historySection" class="nav-link">服务器记录 <span id="historyCountPill" class="nav-count">0</span></a>
         <div class="dir-chip" title="服务器内置保存目录">
           <span>目录：</span>
           <code id="downloadDirText">downloads</code>
@@ -42,7 +41,7 @@
   </header>
 
   <main class="page-main">
-    <!-- Main Card (xiazaitu-inspired clean single-column studio card) -->
+    <!-- Main Card (clean single-column parser + inline video preview) -->
     <section id="parserCard" class="main-card">
       <!-- Single-line input bar -->
       <div id="singleInputRow" class="input-row">
@@ -137,51 +136,23 @@
 
         <div id="selectionHint" class="selection-hint hidden"></div>
 
-        <!-- Inline Preview Cards (Single big cinema player or multi-item grid) -->
+        <!-- Inline Preview Cards (Single big cinema player or multi-item stack) -->
         <div id="previewContainer" class="preview-container"></div>
       </div>
     </section>
 
-    <!-- Live Server Download Tasks (shown automatically when saving to server downloads/) -->
+    <!-- Ephemeral Server Download Progress (only shown during current session when saving to server) -->
     <section id="jobsSection" class="sub-card hidden">
       <div class="sub-card-header">
         <div>
-          <h2>服务器下载进度</h2>
+          <h2>服务器保存进度</h2>
           <span id="jobsSummary" class="sub-card-desc"></span>
         </div>
+        <button id="clearJobsBtn" class="mini-btn" type="button">隐藏进度</button>
       </div>
       <div id="jobsList" class="jobs-list"></div>
     </section>
-
-    <!-- Server Saved History -->
-    <section id="historySection" class="sub-card">
-      <div class="sub-card-header">
-        <div>
-          <h2>服务器已存记录</h2>
-          <span id="historySummary" class="sub-card-desc">已保存到内置 downloads 目录，可随时下载到手机或电脑</span>
-        </div>
-        <button id="refreshHistoryBtn" class="mini-btn" type="button">刷新</button>
-      </div>
-      <div id="historyEmpty" class="empty-state">
-        暂无服务器保存记录。解析视频后，点击「下载到本地」可弹出下载框直存设备，点击「保存到服务器目录」会保存到内置文件夹。
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </section>
   </main>
-
-  <!-- History Video Preview Modal -->
-  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-backdrop" id="modalBackdrop"></div>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 id="modalTitle">视频预览</h3>
-        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="关闭">&times;</button>
-      </div>
-      <div class="modal-body">
-        <video id="modalVideo" controls playsinline></video>
-      </div>
-    </div>
-  </div>
 
   <script src="/app.js"></script>
 </body>

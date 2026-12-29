@@ -755,8 +755,7 @@ body {
   color: var(--text-muted);
 }
 
-.jobs-list,
-.history-list {
+.jobs-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -875,87 +874,6 @@ body {
 
 .progress-fill.done {
   background: linear-gradient(90deg, var(--green-start), var(--green-end));
-}
-
-.empty-state {
-  text-align: center;
-  padding: 28px 14px;
-  font-size: 13.5px;
-  color: var(--text-muted);
-}
-
-/* Modal */
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.68);
-  backdrop-filter: blur(4px);
-}
-
-.modal-dialog {
-  position: relative;
-  z-index: 2;
-  background: #0d1321;
-  color: #ffffff;
-  border-radius: 16px;
-  max-width: 720px;
-  width: 100%;
-  overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.modal-header h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding-right: 12px;
-}
-
-.icon-btn {
-  background: none;
-  border: none;
-  color: #cbd5e1;
-  font-size: 24px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.icon-btn:hover {
-  color: #ffffff;
-}
-
-.modal-body {
-  background: #000000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-body video {
-  max-height: 75vh;
-  max-width: 100%;
-  outline: none;
 }
 
 @media (max-width: 680px) {

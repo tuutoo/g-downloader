@@ -11,7 +11,6 @@ const state = {
 const els = {
   downloadDirText: document.getElementById("downloadDirText"),
   openFolderBtn: document.getElementById("openFolderBtn"),
-  historyCountPill: document.getElementById("historyCountPill"),
   singleInputRow: document.getElementById("singleInputRow"),
   singleLinkInput: document.getElementById("singleLinkInput"),
   pasteInlineBtn: document.getElementById("pasteInlineBtn"),
@@ -32,15 +31,7 @@ const els = {
   jobsSection: document.getElementById("jobsSection"),
   jobsSummary: document.getElementById("jobsSummary"),
   jobsList: document.getElementById("jobsList"),
-  historySummary: document.getElementById("historySummary"),
-  historyEmpty: document.getElementById("historyEmpty"),
-  historyList: document.getElementById("historyList"),
-  refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
-  previewModal: document.getElementById("previewModal"),
-  modalBackdrop: document.getElementById("modalBackdrop"),
-  closeModalBtn: document.getElementById("closeModalBtn"),
-  modalTitle: document.getElementById("modalTitle"),
-  modalVideo: document.getElementById("modalVideo"),
+  clearJobsBtn: document.getElementById("clearJobsBtn"),
 };
 
 function escapeHtml(str) {
@@ -220,10 +211,7 @@ function renderParsedResults() {
       let stageHtml = "";
       if (isImages) {
         const imgsHtml = (m.images || [])
-          .map(
-            (img, i) =>
-              `<img src="${proxyCover(img.url)}" alt="图 ${i + 1}" loading="lazy" />`
-          )
+          .map((img, i) => `<img src="${proxyCover(img.url)}" alt="图 ${i + 1}" loading="lazy" />`)
           .join("");
         const bgmHtml = m.music_url
           ? `<div class="gallery-bgm"><span>背景音乐：${escapeHtml(m.music_title || "原声")}</span></div>`
@@ -367,7 +355,7 @@ async function startServerDownload(mediaList) {
     }
     renderJobs();
     ensurePolling();
-    showAlert(`已加入服务器下载队列（${mediaList.length} 项），将自动保存到内置 downloads 目录。`, "success");
+    showAlert(`已加入服务器保存队列（${mediaList.length} 项），将保存到内置 downloads 目录。`, "success");
   } catch (err) {
     showAlert(err.message);
   }
@@ -382,7 +370,7 @@ function renderJobs() {
 
   els.jobsSection.classList.remove("hidden");
   const running = jobs.filter((j) => ["queued", "downloading", "verifying"].includes(j.status)).length;
-  els.jobsSummary.textContent = running > 0 ? `正在保存到服务器 (${running} 个任务进行中)...` : `已完成全部 ${jobs.length} 个任务`;
+  els.jobsSummary.textContent = running > 0 ? `正在保存到服务器 (${running} 个任务进行中)...` : `本次会话已完成 ${jobs.length} 个保存任务`;
 
   els.jobsList.innerHTML = jobs
     .map((j) => {
@@ -443,19 +431,15 @@ async function pollJobs() {
   try {
     const data = await apiFetch("/api/jobs");
     let anyActive = false;
-    let newlyFinished = false;
     for (const job of data.jobs || []) {
-      const prev = state.activeJobs.get(job.job_id);
-      if (prev && prev.status !== "done" && job.status === "done") {
-        newlyFinished = true;
+      if (state.activeJobs.has(job.job_id)) {
+        state.activeJobs.set(job.job_id, job);
       }
-      state.activeJobs.set(job.job_id, job);
-      if (["queued", "downloading", "verifying"].includes(job.status)) {
+      if (state.activeJobs.has(job.job_id) && ["queued", "downloading", "verifying"].includes(job.status)) {
         anyActive = true;
       }
     }
     renderJobs();
-    if (newlyFinished) loadHistory();
     if (!anyActive && state.pollTimer) {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
@@ -467,68 +451,6 @@ function ensurePolling() {
   if (!state.pollTimer) {
     state.pollTimer = setInterval(pollJobs, 500);
   }
-}
-
-async function loadHistory() {
-  try {
-    const data = await apiFetch("/api/history");
-    const items = data.items || [];
-    els.historyCountPill.textContent = String(items.length);
-    els.historySummary.textContent = items.length
-      ? `共 ${items.length} 条记录（均可直接下载到本地设备）`
-      : "已保存到内置 downloads 目录，可随时下载到手机或电脑";
-    els.historyEmpty.classList.toggle("hidden", items.length > 0);
-
-    els.historyList.innerHTML = items
-      .map((item) => {
-        const insp = item.inspection;
-        const specText =
-          insp && insp.width
-            ? `${insp.width}×${insp.height} · ${insp.codec.toUpperCase()} · ${insp.fps}fps`
-            : item.quality_label || "";
-        const missingTag = item.exists ? "" : `<span class="badge badge-danger">文件已移动或删除</span>`;
-
-        return `
-          <div class="row-card">
-            <div class="row-thumb">
-              ${item.cover_url ? `<img src="${proxyCover(item.cover_url)}" alt="封面" loading="lazy" />` : `<span>${item.media_type === "images" ? "图文" : "视频"}</span>`}
-            </div>
-            <div class="row-body">
-              <div class="row-tags">
-                <span class="badge badge-gray">${item.media_type === "images" ? "图文" : "视频"}</span>
-                ${specText ? `<span class="badge badge-green">${escapeHtml(specText)}</span>` : ""}
-                ${missingTag}
-              </div>
-              <p class="row-title">${escapeHtml(item.author)} · ${escapeHtml(item.title || item.aweme_id)}</p>
-              <div class="row-meta">
-                <span>大小：${formatBytes(item.file_size)}</span>
-                <span>时间：${escapeHtml(item.downloaded_at)}</span>
-              </div>
-            </div>
-            <div class="row-actions">
-              ${item.exists && item.relative_path ? `<a class="mini-btn mini-btn-blue" href="/api/media/${encodeURI(item.relative_path)}?download=1">下载到本地</a>` : ""}
-              ${item.exists && item.media_type === "video" && item.relative_path ? `<button class="mini-btn" data-play-rel="${escapeHtml(item.relative_path)}" data-play-title="${escapeHtml(item.author + " - " + (item.title || item.aweme_id))}" type="button">播放</button>` : ""}
-              ${item.exists && state.canOpenFolder ? `<button class="mini-btn" data-open-rel="${escapeHtml(item.relative_path)}" type="button">打开位置</button>` : ""}
-              <button class="mini-btn" data-del-history="${escapeHtml(item.id)}" type="button">移除</button>
-            </div>
-          </div>`;
-      })
-      .join("");
-  } catch (_) {}
-}
-
-function openVideoModal(relativePath, title) {
-  els.modalTitle.textContent = title || "视频预览";
-  els.modalVideo.src = `/api/media/${encodeURI(relativePath)}`;
-  els.previewModal.classList.remove("hidden");
-  els.modalVideo.play().catch(() => {});
-}
-
-function closeVideoModal() {
-  els.modalVideo.pause();
-  els.modalVideo.removeAttribute("src");
-  els.modalVideo.load();
-  els.previewModal.classList.add("hidden");
 }
 
 // Event Listeners
@@ -585,7 +507,15 @@ els.reparseBtn.addEventListener("click", () => {
 });
 
 els.openFolderBtn.addEventListener("click", () => openFolder(""));
-els.refreshHistoryBtn.addEventListener("click", loadHistory);
+
+els.clearJobsBtn.addEventListener("click", () => {
+  state.activeJobs.clear();
+  if (state.pollTimer) {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
+  renderJobs();
+});
 
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest("button");
@@ -618,36 +548,8 @@ document.addEventListener("click", async (e) => {
 
   if (btn.dataset.openRel !== undefined) {
     await openFolder(btn.dataset.openRel);
-    return;
-  }
-
-  if (btn.dataset.playRel !== undefined) {
-    openVideoModal(btn.dataset.playRel, btn.dataset.playTitle);
-    return;
-  }
-
-  if (btn.dataset.delHistory !== undefined) {
-    try {
-      await apiFetch(`/api/history/${encodeURIComponent(btn.dataset.delHistory)}`, {
-        method: "DELETE",
-      });
-      loadHistory();
-    } catch (err) {
-      showAlert(err.message);
-    }
-  }
-});
-
-els.closeModalBtn.addEventListener("click", closeVideoModal);
-els.modalBackdrop.addEventListener("click", closeVideoModal);
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !els.previewModal.classList.contains("hidden")) {
-    closeVideoModal();
   }
 });
 
 // Init
-(async () => {
-  await loadConfig();
-  await loadHistory();
-})();
+loadConfig();
