@@ -7,115 +7,169 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
+  <header class="site-header">
+    <div class="header-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <span class="dot-cyan"></span>
-          <span class="dot-red"></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5" />
-            <path d="M4 19h16" />
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="11" fill="url(#brandGrad)" />
+            <path d="M18 9v12m0 0l-5-5m5 5l5-5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11 25.5h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4B7BF5" />
+                <stop offset="1" stop-color="#7C5CFF" />
+              </linearGradient>
+            </defs>
           </svg>
         </div>
-        <div>
-          <h1>抖音无水印下载器</h1>
-          <p class="subtitle">自动探测原画质流 · 无水印视频 &amp; 图文 · 支持浏览器直下与服务器保存</p>
+        <div class="brand-text">
+          <span class="brand-name">无水印下载器</span>
+          <span class="brand-tag">原画质</span>
         </div>
       </div>
 
-      <div class="topbar-actions">
-        <div class="save-dir-pill" title="服务器内置保存目录">
-          <span class="pill-label" id="dirLabel">服务器目录</span>
+      <nav class="header-nav">
+        <a href="#parserCard" class="nav-link active">首页解析</a>
+        <a href="#historySection" class="nav-link">服务器记录 <span id="historyCountPill" class="nav-count">0</span></a>
+        <div class="dir-chip" title="服务器内置保存目录">
+          <span>目录：</span>
           <code id="downloadDirText">downloads</code>
         </div>
-        <button id="openFolderBtn" class="btn btn-ghost" type="button">
-          打开目录
-        </button>
-      </div>
-    </header>
+        <button id="openFolderBtn" class="header-pill-btn" type="button">打开目录</button>
+      </nav>
+    </div>
+  </header>
 
-    <main class="main-content">
-      <section class="composer-card">
-        <div class="composer-header">
-          <label for="linkInput" class="composer-label">粘贴抖音分享文案或链接</label>
-          <div class="composer-meta">
-            <span id="detectedCount" class="badge badge-neutral">尚未检测到链接</span>
-            <button id="pasteBtn" class="btn-link" type="button">从剪贴板粘贴</button>
-            <button id="clearInputBtn" class="btn-link" type="button">清空</button>
-          </div>
+  <main class="page-main">
+    <!-- Main Card (xiazaitu-inspired clean single-column studio card) -->
+    <section id="parserCard" class="main-card">
+      <!-- Single-line input bar -->
+      <div id="singleInputRow" class="input-row">
+        <div class="input-box">
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </span>
+          <input
+            id="singleLinkInput"
+            type="text"
+            placeholder="请粘贴抖音分享文案或视频链接，例如：5.84 复制打开抖音... https://v.douyin.com/..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="pasteInlineBtn" class="input-inline-btn" type="button" title="从剪贴板粘贴">粘贴</button>
         </div>
+        <button id="clearBtn" class="clear-btn" type="button">清空</button>
+      </div>
 
+      <!-- Batch multi-line textarea (shown when user clicks 批量解析) -->
+      <div id="batchInputWrap" class="batch-wrap hidden">
+        <div class="batch-head">
+          <span>批量模式：可一次粘贴多条抖音分享文案或链接（每行一条或混排均可自动提取）</span>
+          <button id="exitBatchBtn" class="text-btn" type="button">切换回单条输入</button>
+        </div>
         <textarea
-          id="linkInput"
+          id="batchLinkInput"
           rows="4"
-          placeholder="直接粘贴抖音复制的分享文案即可，支持一次粘贴多条链接（自动提取 https://v.douyin.com/... 或 douyin.com/video/...）&#10;例如：5.84 复制打开抖音，看看【Muse的作品】... https://v.douyin.com/V8FmwWwS1Cg/"
+          placeholder="粘贴多条抖音分享文案或链接，系统会自动去重并逐条解析预览..."
           spellcheck="false"
         ></textarea>
+      </div>
 
-        <div class="composer-footer">
-          <div class="hint-text">
-            <strong>两种保存方式：</strong>
-            「下载到本地」会弹出浏览器下载框直存手机/电脑；「存到服务器」会保存到内置 <code>downloads</code> 目录
-          </div>
-          <div class="composer-buttons">
-            <button id="parseBtn" class="btn btn-ghost" type="button">
-              解析预览
-            </button>
-            <button id="saveServerBtn" class="btn btn-secondary" type="button">
-              存到服务器
-            </button>
-            <button id="directLocalBtn" class="btn btn-primary" type="button">
-              下载到本地
-            </button>
-          </div>
+      <!-- Dual Wide Primary Action Buttons -->
+      <div class="primary-actions">
+        <button id="parseBtn" class="hero-btn hero-btn-blue" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>解析链接</span>
+        </button>
+        <button id="batchBtn" class="hero-btn hero-btn-green" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg>
+          <span id="batchBtnText">批量解析</span>
+        </button>
+      </div>
+
+      <!-- Feature / Support Tags Strip -->
+      <div class="support-strip">
+        <span class="support-label">支持特性</span>
+        <div class="support-tags">
+          <span class="tag-pill">抖音短视频</span>
+          <span class="tag-pill">原画 4K / 1080P</span>
+          <span class="tag-pill">无水印直出</span>
+          <span class="tag-pill">抖音图文原图</span>
+          <span class="tag-pill">浏览器直存手机/电脑</span>
+          <span class="tag-pill">Docker 内置目录</span>
+        </div>
+      </div>
+
+      <!-- Status / Error Banner -->
+      <div id="alertBox" class="alert hidden" role="alert"></div>
+
+      <!-- Post-Parse Result Area: Centered Download Buttons + Inline Playable Preview Box -->
+      <div id="resultArea" class="result-area hidden">
+        <div class="result-action-bar">
+          <button id="downloadLocalBtn" class="pill-action pill-blue" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>下载到本地</span>
+          </button>
+          <button id="saveServerBtn" class="pill-action pill-green" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>保存到服务器目录</span>
+          </button>
+          <button id="reparseBtn" class="pill-action pill-gray" type="button">
+            重新解析
+          </button>
         </div>
 
-        <div id="alertBox" class="alert hidden" role="alert"></div>
-      </section>
+        <div id="selectionHint" class="selection-hint hidden"></div>
 
-      <section id="parsedSection" class="panel hidden">
-        <div class="panel-header">
-          <div>
-            <h2>解析结果</h2>
-            <span id="parsedSummary" class="panel-sub"></span>
-          </div>
-          <div class="panel-actions">
-            <button id="localDownloadAllBtn" class="btn btn-primary btn-sm" type="button">全部下载到本地</button>
-            <button id="serverDownloadAllBtn" class="btn btn-secondary btn-sm" type="button">全部存到服务器</button>
-            <button id="clearParsedBtn" class="btn btn-ghost btn-sm" type="button">清空列表</button>
-          </div>
-        </div>
-        <div id="parsedList" class="card-list"></div>
-      </section>
+        <!-- Inline Preview Cards (Single big cinema player or multi-item grid) -->
+        <div id="previewContainer" class="preview-container"></div>
+      </div>
+    </section>
 
-      <section id="jobsSection" class="panel hidden">
-        <div class="panel-header">
-          <div>
-            <h2>服务器下载任务</h2>
-            <span id="jobsSummary" class="panel-sub"></span>
-          </div>
+    <!-- Live Server Download Tasks (shown automatically when saving to server downloads/) -->
+    <section id="jobsSection" class="sub-card hidden">
+      <div class="sub-card-header">
+        <div>
+          <h2>服务器下载进度</h2>
+          <span id="jobsSummary" class="sub-card-desc"></span>
         </div>
-        <div id="jobsList" class="card-list"></div>
-      </section>
+      </div>
+      <div id="jobsList" class="jobs-list"></div>
+    </section>
 
-      <section class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>服务器已存记录</h2>
-            <span id="historySummary" class="panel-sub">已保存到内置 downloads 目录，随时可下载到本地设备</span>
-          </div>
-          <button id="refreshHistoryBtn" class="btn btn-ghost btn-sm" type="button">刷新</button>
+    <!-- Server Saved History -->
+    <section id="historySection" class="sub-card">
+      <div class="sub-card-header">
+        <div>
+          <h2>服务器已存记录</h2>
+          <span id="historySummary" class="sub-card-desc">已保存到内置 downloads 目录，可随时下载到手机或电脑</span>
         </div>
-        <div id="historyEmpty" class="empty-state">
-          暂无服务器保存记录。你可以点击「存到服务器」持久化保存，或点击「下载到本地」直接保存到当前设备。
-        </div>
-        <div id="historyList" class="history-list"></div>
-      </section>
-    </main>
-  </div>
+        <button id="refreshHistoryBtn" class="mini-btn" type="button">刷新</button>
+      </div>
+      <div id="historyEmpty" class="empty-state">
+        暂无服务器保存记录。解析视频后，点击「下载到本地」可弹出下载框直存设备，点击「保存到服务器目录」会保存到内置文件夹。
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
 
-  <!-- Video Preview Modal -->
+  <!-- History Video Preview Modal -->
   <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-dialog">
@@ -124,7 +178,7 @@
         <button id="closeModalBtn" class="icon-btn" type="button" aria-label="关闭">&times;</button>
       </div>
       <div class="modal-body">
-        <video id="previewVideo" controls playsinline></video>
+        <video id="modalVideo" controls playsinline></video>
       </div>
     </div>
   </div>

@@ -399,13 +399,22 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
             except OSError:
                 pass
 
-    def _stream_export_video(self, media: DouyinMedia, filename: str) -> None:
-        """Stream unwatermarked original-quality MP4 straight from CDN to browser download dialog."""
-        headers = {
+    def _stream_video_upstream(
+        self,
+        media: DouyinMedia,
+        filename: str,
+        as_attachment: bool,
+    ) -> None:
+        """Stream unwatermarked original-quality MP4 for inline preview (with Range) or attachment download."""
+        req_headers = {
             "User-Agent": MOBILE_UA,
             "Accept": "*/*",
             "Referer": "https://www.douyin.com/",
         }
+        client_range = self.headers.get("Range")
+        if client_range and not as_attachment:
+            req_headers["Range"] = client_range
+
         urls_to_try = [media.video_url]
         if media.video_uri:
             fresh_url = (
@@ -421,7 +430,7 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
             if not candidate:
                 continue
             try:
-                req = urllib.request.Request(candidate, headers=headers)
+                req = urllib.request.Request(candidate, headers=req_headers)
                 r = urllib.request.urlopen(req, timeout=30)
                 ctype = (r.headers.get("Content-Type") or "").lower()
                 if "text/html" in ctype:
@@ -435,7 +444,7 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
         if resp is None and media.source_url:
             try:
                 refreshed = parse_douyin_url(media.source_url)
-                req = urllib.request.Request(refreshed.video_url, headers=headers)
+                req = urllib.request.Request(refreshed.video_url, headers=req_headers)
                 resp = urllib.request.urlopen(req, timeout=30)
             except Exception as exc:
                 last_err = exc
@@ -445,14 +454,23 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
             return
 
         try:
+            status_code = getattr(resp, "status", HTTPStatus.OK) or HTTPStatus.OK
             length_str = resp.headers.get("Content-Length")
+            content_range = resp.headers.get("Content-Range")
             fallback_ascii = f"douyin_{media.aweme_id or 'video'}.mp4"
-            self.send_response(HTTPStatus.OK)
+
+            self.send_response(status_code)
             self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            if content_range:
+                self.send_header("Content-Range", content_range)
             if length_str and length_str.isdigit():
                 self.send_header("Content-Length", length_str)
-            self.send_header("Content-Disposition", _build_content_disposition(filename, fallback_ascii))
-            self.send_header("Cache-Control", "no-store")
+            if as_attachment:
+                self.send_header("Content-Disposition", _build_content_disposition(filename, fallback_ascii))
+                self.send_header("Cache-Control", "no-store")
+            else:
+                self.send_header("Cache-Control", "private, max-age=300")
             self.end_headers()
 
             while True:
@@ -460,10 +478,13 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 self.wfile.write(chunk)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
         finally:
             resp.close()
+
+    def _stream_export_video(self, media: DouyinMedia, filename: str) -> None:
+        self._stream_video_upstream(media, filename, as_attachment=True)
 
     def _stream_export_images_zip(self, media: DouyinMedia, filename: str) -> None:
         """Fetch unwatermarked image-note assets and stream as a single ZIP attachment."""
@@ -553,6 +574,19 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"job": job})
             return
 
+        if path.startswith("/api/preview/"):
+            token = path.split("/api/preview/", 1)[1].strip("/")
+            entry = self.server.exports.get(token)
+            if not entry:
+                self.send_error(HTTPStatus.NOT_FOUND, "Preview link expired, please parse again")
+                return
+            media, filename = entry
+            if media.media_type != "video":
+                self.send_error(HTTPStatus.BAD_REQUEST, "Preview streaming is only for video items")
+                return
+            self._stream_video_upstream(media, filename, as_attachment=False)
+            return
+
         if path.startswith("/api/export/"):
             token = path.split("/api/export/", 1)[1].strip("/")
             entry = self.server.exports.get(token)
@@ -635,7 +669,18 @@ class DouyinRequestHandler(BaseHTTPRequestHandler):
             for link in links:
                 try:
                     media = parse_douyin_url(link)
-                    results.append({"ok": True, "source_url": link, "media": media.to_dict()})
+                    token, filename = self.server.exports.register(media)
+                    results.append(
+                        {
+                            "ok": True,
+                            "source_url": link,
+                            "media": media.to_dict(),
+                            "export_token": token,
+                            "filename": filename,
+                            "export_url": f"/api/export/{token}",
+                            "preview_url": f"/api/preview/{token}" if media.media_type == "video" else "",
+                        }
+                    )
                 except ParseError as exc:
                     results.append({"ok": False, "source_url": link, "error": str(exc)})
                 except Exception as exc:
